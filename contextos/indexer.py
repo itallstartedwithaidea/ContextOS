@@ -21,7 +21,7 @@ import hashlib
 from typing import Any, Literal, Optional
 from dataclasses import dataclass, field
 from datetime import datetime
-from .router import DataSourceProfile, IndexHealth, RetrievalRouter
+from .router import RetrievalRouter
 
 logger = logging.getLogger("contextos.indexer")
 
@@ -29,6 +29,7 @@ logger = logging.getLogger("contextos.indexer")
 @dataclass
 class IndexJob:
     """A single index build/rebuild job."""
+
     id: str
     source_name: str
     job_type: Literal["full_build", "incremental", "rebuild_model_change", "rebuild_schema_change"]
@@ -39,7 +40,9 @@ class IndexJob:
     documents_processed: int = 0
     error: Optional[str] = None
     duration_ms: int = 0
-    trigger: str = ""  # what caused this job: "data_change", "model_change", "schema_change", "manual", "heartbeat"
+    trigger: str = (
+        ""  # what caused this job: "data_change", "model_change", "schema_change", "manual", "heartbeat"
+    )
 
 
 @dataclass
@@ -48,6 +51,7 @@ class CircuitBreakerState:
     Circuit breaker for index operations per source.
     If re-indexing fails repeatedly, stop trying and degrade to live pull.
     """
+
     source_name: str
     consecutive_failures: int = 0
     state: Literal["closed", "open", "half_open"] = "closed"  # closed = normal, open = tripped
@@ -64,7 +68,9 @@ class CircuitBreakerState:
         self.last_failure_at = datetime.utcnow().isoformat()
         if self.consecutive_failures >= self.failure_threshold:
             self.state = "open"
-            logger.warning(f"Circuit breaker TRIPPED for {self.source_name} after {self.consecutive_failures} failures")
+            logger.warning(
+                f"Circuit breaker TRIPPED for {self.source_name} after {self.consecutive_failures} failures"
+            )
 
     def record_success(self):
         self.consecutive_failures = 0
@@ -101,8 +107,8 @@ class IndexLifecycleManager:
         self._job_queue: list[IndexJob] = []
         self._job_history: list[IndexJob] = []
         self._circuit_breakers: dict[str, CircuitBreakerState] = {}
-        self._active_model: str = getattr(config, 'active_embedding_model', 'all-MiniLM-L6-v2')
-        self._active_model_version: str = getattr(config, 'active_embedding_model_version', '1.0.0')
+        self._active_model: str = getattr(config, "active_embedding_model", "all-MiniLM-L6-v2")
+        self._active_model_version: str = getattr(config, "active_embedding_model_version", "1.0.0")
         logger.info("Index lifecycle manager initialized.")
 
     # -------------------------------------------------------------------
@@ -154,7 +160,10 @@ class IndexLifecycleManager:
         jobs = []
         for source in self.router.list_sources():
             if source.index_strategy in ("vector", "hybrid"):
-                if source.embedding_model != new_model or source.embedding_model_version != new_version:
+                if (
+                    source.embedding_model != new_model
+                    or source.embedding_model_version != new_version
+                ):
                     job = self._create_job(
                         source_name=source.name,
                         job_type="rebuild_model_change",
@@ -190,7 +199,9 @@ class IndexLifecycleManager:
                 strategy=source.index_strategy,
                 trigger=f"schema_change: {source.schema_fingerprint} → {new_fingerprint}",
             )
-            logger.warning(f"Schema change detected for {source_name} — index quarantined, rebuild queued")
+            logger.warning(
+                f"Schema change detected for {source_name} — index quarantined, rebuild queued"
+            )
             return job
 
         source.schema_fingerprint = new_fingerprint
@@ -312,7 +323,9 @@ class IndexLifecycleManager:
         Vector: uses sentence-transformers locally — minutes for large corpora
         Hybrid: both
         """
-        logger.info(f"Executing index job {job.id}: {job.job_type} on {job.source_name} ({job.strategy})")
+        logger.info(
+            f"Executing index job {job.id}: {job.job_type} on {job.source_name} ({job.strategy})"
+        )
 
         if job.strategy == "bm25":
             # BM25 rebuilds are fast — inline execution
@@ -362,11 +375,12 @@ class IndexLifecycleManager:
         trigger: str,
     ) -> IndexJob:
         import uuid
+
         job = IndexJob(
             id=f"idx_{uuid.uuid4().hex[:8]}",
             source_name=source_name,
-            job_type=job_type,
-            strategy=strategy if strategy != "none" else "bm25",
+            job_type=job_type,  # type: ignore[arg-type]
+            strategy=strategy if strategy != "none" else "bm25",  # type: ignore[arg-type]
             trigger=trigger,
         )
         self._job_queue.append(job)
@@ -374,6 +388,7 @@ class IndexLifecycleManager:
 
     def compute_schema_fingerprint(self, data_sample: dict) -> str:
         """Compute a fingerprint of the data's schema (keys, types, nesting)."""
+
         def _schema_of(obj: Any, depth: int = 0) -> str:
             if depth > 5:
                 return "..."
@@ -386,6 +401,7 @@ class IndexLifecycleManager:
                 return "[]"
             else:
                 return type(obj).__name__
+
         schema_str = _schema_of(data_sample)
         return hashlib.sha256(schema_str.encode()).hexdigest()[:16]
 
@@ -399,6 +415,8 @@ class IndexLifecycleManager:
             "jobs_queued": len(self._job_queue),
             "jobs_completed": sum(1 for j in self._job_history if j.status == "completed"),
             "jobs_failed": sum(1 for j in self._job_history if j.status == "failed"),
-            "circuit_breakers_open": sum(1 for b in self._circuit_breakers.values() if b.is_tripped),
+            "circuit_breakers_open": sum(
+                1 for b in self._circuit_breakers.values() if b.is_tripped
+            ),
             "active_model": f"{self._active_model}@{self._active_model_version}",
         }

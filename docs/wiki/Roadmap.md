@@ -4,25 +4,25 @@ ContextOS is built in phases. Each phase compounds on the previous one.
 
 ---
 
-## Phase 1 -- Absorb *(complete)*
+## Phase 1 -- Absorb *(design complete, integrations not built)*
 *Unify all seven source repos into one coherent package.*
 
-- [x] Unified MCP tool schema (55 tools across 6 layers)
+- [x] Unified MCP tool schema (design)
 - [x] Memory layer architecture with hot/warm/cold tiering
 - [x] Cross-session memory persistence (extending claude-mem)
-- [x] Hybrid retrieval engine (extending ragflow)
-- [x] Multi-corpus routing (internal + web + code + API)
+- [ ] Hybrid retrieval engine (extending ragflow)
+- [ ] Multi-corpus routing (internal + web + code + API)
 - [x] Tool DAG execution (extending composio)
 - [x] Spec-driven planning engine (extending GSD)
 - [x] **Pre-Response Sparring Hook** (entirely new)
 - [x] Orchestration Core with intent router (entirely new)
 - [x] Cost Ledger (entirely new)
 - [x] Request tracing (entirely new)
-- [x] Doc intelligence layer (context-hub absorbed)
+- [ ] Doc intelligence layer (context-hub absorbed)
 
 ---
 
-## Phase 1.5 -- The Cognition Update *(v0.2.0 -- current)*
+## Phase 1.5 -- The Cognition Update *(v0.2)*
 *Add the thinking layer between retrieval and output.*
 
 - [x] **Cognition Layer** with 6 cognitive primitives
@@ -45,7 +45,7 @@ ContextOS is built in phases. Each phase compounds on the previous one.
   - [x] Heartbeat health checks
 - [x] Context Budget enforcement
 - [x] CognitionReport → Sparring Hook integration
-- [x] Updated tool count: 67 tools across 8 layers
+- [x] MCP server with 14 working tools (v0.2.1)
 - [ ] Production integrations (sentence-transformers, rank-bm25, tantivy)
 - [ ] Full test suite for cognition primitives
 - [ ] Benchmark: cognition layer impact on output quality
@@ -91,17 +91,20 @@ ContextOS is built in phases. Each phase compounds on the previous one.
 
 ## Version History
 
-### v0.2.0 (current) -- The Cognition Update
+### v0.2.1 (current) -- First working install
+- Installs, runs as an MCP server, saves memory to disk, and has a test suite
+- See the CHANGELOG for the full list of fixes
+
+### v0.2.0 -- The Cognition Update
 - **Cognition Layer** with 6 cognitive primitives (active forgetting, depth calibration, synthesis detection, unknown-unknown sensing, productive contradiction, context-dependent gravity)
 - **Retrieval Router** with churn-aware routing and data source registry
 - **Index Lifecycle Manager** with self-healing indexes, circuit breakers, and model drift detection
 - Architecture expanded from 5 to 8 layers
-- Tool count expanded from 55 to 67
 - The industry builds: retrieve → generate. ContextOS builds: retrieve → THINK → generate.
 
 ### v0.1.0
 - Initial architecture and all five layers
-- 55 MCP tools defined with full schema
+- MCP tool schemas drafted
 - Pre-Response Sparring Hook
 - Orchestration Core
 - Doc Intelligence Layer (context-hub absorbed)

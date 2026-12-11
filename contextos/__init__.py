@@ -25,7 +25,7 @@ Built with respect for:
   - gsd-build/get-shit-done (26.5k stars)
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __author__ = "John Williams / IASAWI"
 __license__ = "MIT"
 

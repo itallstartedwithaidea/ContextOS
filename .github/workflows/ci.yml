@@ -36,7 +36,7 @@ jobs:
         run: black --check .
 
       - name: Type check with mypy
-        run: mypy contextOS/ --ignore-missing-imports
+        run: mypy contextos/ --ignore-missing-imports
 
       - name: Run tests
         run: pytest tests/ -v --tb=short

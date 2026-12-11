@@ -4,8 +4,17 @@ ContextOS Core — The unified entry point.
 
 from __future__ import annotations
 import logging
-from typing import Literal, Optional
+from typing import TYPE_CHECKING, Any, Literal, Optional
 from dataclasses import dataclass, field
+
+if TYPE_CHECKING:
+    from .cognition import CognitionLayer
+    from .indexer import IndexLifecycleManager
+    from .memory import MemoryLayer
+    from .planning import PlanningLayer
+    from .retrieval import RetrievalLayer
+    from .router import RetrievalRouter
+    from .tools import ToolLayer
 
 logger = logging.getLogger("contextos")
 
@@ -16,7 +25,7 @@ class ContextOSConfig:
 
     # Identity
     workspace: str = "default"
-    version: str = "0.2.0"
+    version: str = "0.2.1"
 
     # Memory
     memory_tier: Literal["hot", "warm", "cold"] = "warm"
@@ -66,7 +75,7 @@ class ContextOSConfig:
     auth_required: bool = False
 
     # Server
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 8080
 
 
@@ -121,14 +130,13 @@ class ContextOS:
             )
         """
         if config is None:
-            config = ContextOSConfig(**{
-                k: v for k, v in kwargs.items()
-                if k in ContextOSConfig.__dataclass_fields__
-            })
+            config = ContextOSConfig(
+                **{k: v for k, v in kwargs.items() if k in ContextOSConfig.__dataclass_fields__}
+            )
 
         self.config = config
         self._initialized = False
-        self._layers = {}
+        self._layers: dict[str, Any] = {}
 
         logger.info(f"ContextOS {config.version} initializing workspace '{config.workspace}'")
         self._bootstrap()
@@ -159,20 +167,32 @@ class ContextOS:
         # Wire layers together
         self._layers["orchestration"].register_layers(self._layers)
         self._initialized = True
-        logger.info("ContextOS fully initialized. 8 layers active. 55 MCP tools ready.")
+        logger.info("ContextOS fully initialized. 8 layers active.")
 
-    def serve(self, host: Optional[str] = None, port: Optional[int] = None):
+    def serve(
+        self,
+        host: Optional[str] = None,
+        port: Optional[int] = None,
+        transport: Literal["streamable-http", "stdio"] = "streamable-http",
+    ):
         """
-        Start ContextOS as an MCP server.
+        Run ContextOS as an MCP server. Blocks until stopped.
 
         Args:
-            host: Override config host (default: 0.0.0.0)
+            host: Override config host (default: 127.0.0.1)
             port: Override config port (default: 8080)
+            transport: "streamable-http" serves /mcp; "stdio" is for desktop clients
         """
         _host = host or self.config.host
         _port = port or self.config.port
         logger.info(f"ContextOS MCP server starting on {_host}:{_port}")
-        self._layers["orchestration"].start_server(_host, _port)
+        from .server import run_server
+
+        run_server(self, _host, _port, transport)
+
+    def dispatch(self, request: str, context: Optional[dict] = None) -> dict:
+        """Classify a request and record a trace for it."""
+        return self._layers["orchestration"].dispatch(request, context)
 
     def memory(self) -> "MemoryLayer":
         """Access the memory layer directly."""
@@ -204,10 +224,7 @@ class ContextOS:
 
     def health(self) -> dict:
         """Return health status of all layers."""
-        return {
-            layer_name: layer.health()
-            for layer_name, layer in self._layers.items()
-        }
+        return {layer_name: layer.health() for layer_name, layer in self._layers.items()}
 
     def cost_summary(self, period: str = "session") -> dict:
         """Return cost ledger summary for the given period."""

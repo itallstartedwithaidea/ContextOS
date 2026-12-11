@@ -13,11 +13,10 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "contextos": {
       "command": "contextos",
-      "args": ["serve"],
+      "args": ["serve", "--stdio"],
       "env": {
         "CONTEXTOS_WORKSPACE": "claude-desktop",
-        "CONTEXTOS_MEMORY_PERSIST": "true",
-        "CONTEXTOS_SPARRING_HOOK": "true"
+        "CONTEXTOS_MEMORY_DB": "/full/path/to/contextos_memory.db"
       }
     }
   }
@@ -35,7 +34,7 @@ Add to `.cursor/mcp.json` in your project root:
   "mcpServers": {
     "contextos": {
       "command": "contextos",
-      "args": ["serve", "--port", "8080"]
+      "args": ["serve", "--stdio"]
     }
   }
 }
@@ -71,11 +70,8 @@ ctx = ContextOS(workspace="my-project", sparring_hook=True)
 # Store memory
 ctx.memory().store("User prefers concise responses", scope="user", importance=0.8)
 
-# Retrieve
-results = ctx.retrieval().retrieve("concise responses", corpus="internal")
-
-# Run a tool
-result = ctx.tools().run("web_search", {"query": "MCP server Python"})
+# Find it again
+results = ctx.memory().retrieve("concise responses")
 
 # Create and execute a plan
 plan = ctx.planning().create_plan("Analyze Q3 campaign performance")
@@ -87,68 +83,23 @@ print(ctx.cost_summary())
 
 ---
 
-## LangChain
+## LangChain, OpenAI Agents SDK and others
 
-```python
-from langchain.tools import Tool
-from contextos import ContextOS
-
-ctx = ContextOS(workspace="langchain-agent")
-
-tools = [
-    Tool(
-        name=t["name"],
-        description=t.get("description", ""),
-        func=lambda params, name=t["name"]: ctx.tools().run(name, params).output
-    )
-    for t in ctx.tools().list_tools()
-]
-```
-
----
-
-## OpenAI Agents SDK
-
-```python
-from agents import Agent, Tool
-from contextos import ContextOS
-
-ctx = ContextOS(workspace="openai-agent")
-
-agent = Agent(
-    name="ContextOS Agent",
-    tools=[
-        Tool(
-            name="memory_retrieve",
-            description="Retrieve from persistent memory",
-            function=lambda q: ctx.memory().retrieve(q)
-        ),
-        Tool(
-            name="retrieve_docs",
-            description="Search documentation",
-            function=lambda q: ctx.retrieval().retrieve(q)
-        ),
-    ]
-)
-```
+Run `contextos serve` and connect with the framework's MCP client at `http://127.0.0.1:8080/mcp`.
 
 ---
 
 ## Environment Variables
 
+The `contextos` command reads these:
+
 | Variable | Default | Description |
 |---|---|---|
-| `CONTEXTOS_WORKSPACE` | `default` | Workspace name |
-| `CONTEXTOS_PORT` | `8080` | MCP server port |
-| `CONTEXTOS_HOST` | `0.0.0.0` | MCP server host |
-| `CONTEXTOS_MEMORY_PERSIST` | `true` | Persist memory across sessions |
-| `CONTEXTOS_MEMORY_DB` | `./contextos_memory.db` | SQLite path |
-| `CONTEXTOS_SPARRING_HOOK` | `true` | Enable Pre-Response Sparring Hook |
-| `CONTEXTOS_SPARRING_THRESHOLD` | `medium` | low / medium / high / always |
-| `CONTEXTOS_RETRIEVAL_MODE` | `hybrid` | vector / bm25 / hybrid |
-| `CONTEXTOS_TOOL_CACHING` | `true` | Enable tool output caching |
-| `CONTEXTOS_TRACING` | `true` | Enable request tracing |
-| `CONTEXTOS_COST_LEDGER` | `true` | Enable cost tracking |
-| `ANTHROPIC_API_KEY` | — | Required for LLM-powered features |
-| `OPENAI_API_KEY` | — | Optional, for OpenAI-backed features |
-| `COMPOSIO_API_KEY` | — | Required for Composio integrations |
+| `CONTEXTOS_WORKSPACE` | `default` | Workspace name. Memories are kept apart by workspace. |
+| `CONTEXTOS_MEMORY_DB` | `./contextos_memory.db` | Memory file |
+| `CONTEXTOS_HOST` | `127.0.0.1` | Server host |
+| `CONTEXTOS_PORT` | `8080` | Server port |
+
+The server has no login. Keep it on `127.0.0.1` unless something in front of it checks who is calling.
+
+In Python, pass the same settings and the rest (`memory_persist`, `sparring_threshold`, `tool_caching` and others) to `ContextOS(...)`. They are listed in `contextos/core.py`.

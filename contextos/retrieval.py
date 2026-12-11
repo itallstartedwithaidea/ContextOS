@@ -77,7 +77,9 @@ class RetrievalLayer:
         results.sort(key=lambda r: r.score * r.provenance_score, reverse=True)
         return results[:limit]
 
-    def retrieve_live(self, library: str, version: str = "latest", topic: str = "") -> list[RetrievalResult]:
+    def retrieve_live(
+        self, library: str, version: str = "latest", topic: str = ""
+    ) -> list[RetrievalResult]:
         """
         Fetch live documentation via context7 pattern.
         Extended with caching to avoid redundant fetches.
@@ -92,14 +94,18 @@ class RetrievalLayer:
         This is the feedback loop that no source repo had.
         Over time, routes better toward high-utility sources.
         """
-        self._feedback_log.append({
-            "result_ids": result_ids,
-            "used": used,
-            "request_id": request_id,
-            "logged_at": datetime.utcnow().isoformat(),
-        })
+        self._feedback_log.append(
+            {
+                "result_ids": result_ids,
+                "used": used,
+                "request_id": request_id,
+                "logged_at": datetime.utcnow().isoformat(),
+            }
+        )
 
-    def check_staleness(self, content_ids: list[str], ttl_days: Optional[int] = None, auto_refresh: bool = True) -> dict:
+    def check_staleness(
+        self, content_ids: list[str], ttl_days: Optional[int] = None, auto_refresh: bool = True
+    ) -> dict:
         """Check content freshness and optionally trigger re-fetch."""
         ttl = ttl_days or self.config.retrieval_staleness_ttl_days
         return {"checked": len(content_ids), "stale": 0, "refreshed": 0, "ttl_days": ttl}

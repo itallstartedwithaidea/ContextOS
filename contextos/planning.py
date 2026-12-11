@@ -15,10 +15,12 @@ New capabilities:
 
 from __future__ import annotations
 import uuid
+import copy
 import json
+import re
 import logging
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 from dataclasses import dataclass, field
 
 logger = logging.getLogger("contextos.planning")
@@ -27,6 +29,7 @@ logger = logging.getLogger("contextos.planning")
 @dataclass
 class SparringVerdict:
     """Result of a Pre-Response Sparring Hook evaluation."""
+
     verdict: Literal["PROCEED", "HOLD", "ESCALATE"]
     confidence: float
     reason: str
@@ -40,6 +43,7 @@ class SparringVerdict:
 @dataclass
 class Plan:
     """A spec-driven execution plan."""
+
     id: str = field(default_factory=lambda: f"plan_{uuid.uuid4().hex[:8]}")
     goal: str = ""
     spec: str = ""
@@ -136,6 +140,7 @@ Be direct. Be specific. Do not hedge."""
             SparringVerdict with verdict and reasoning
         """
         import time
+
         start = time.time()
 
         prior_actions = prior_actions or []
@@ -147,8 +152,7 @@ PRIOR ACTIONS TAKEN: {json.dumps(prior_actions) if prior_actions else 'None'}
 
 Evaluate whether to PROCEED, HOLD, or ESCALATE."""
 
-        # In production this calls the LLM. Stub for now.
-        verdict = self._call_llm(user_message)
+        verdict = self._call_llm(user_message) or self._check_rules(request, context)
 
         elapsed_ms = int((time.time() - start) * 1000)
         verdict.latency_ms = elapsed_ms
@@ -159,16 +163,40 @@ Evaluate whether to PROCEED, HOLD, or ESCALATE."""
         )
         return verdict
 
-    def _call_llm(self, message: str) -> SparringVerdict:
-        """Call LLM for sparring evaluation. Override in production."""
-        # Stub implementation — replace with actual LLM call
+    def _call_llm(self, message: str) -> Optional[SparringVerdict]:
+        """Override to use a model. Return None to use the built-in rules."""
+        return None
+
+    IRREVERSIBLE = (
+        r"delet\w*|remov\w*|drop|destroy\w*|wipe\w*|purge\w*|overwrit\w*|truncate|"
+        r"send\w*|publish\w*|pay|refund\w*|transfer\w*|force[- ]push|launch\w*|deploy\w*"
+    )
+    WRITE = r"updat\w*|creat\w*|modif\w*|chang\w*|edit\w*|paus\w*|enabl\w*|disabl\w*|increas\w*|decreas\w*"
+
+    def _check_rules(self, request: str, context: str) -> SparringVerdict:
+        """Word rules: irreversible actions escalate, writes without context hold."""
+        hit = re.search(rf"\b({self.IRREVERSIBLE})\b", request, re.I)
+        if hit:
+            return SparringVerdict(
+                verdict="ESCALATE",
+                confidence=0.8,
+                reason=f"'{hit.group(0)}' may not be reversible.",
+                recommended_action="Get a person to confirm before acting.",
+            )
+        hit = re.search(rf"\b({self.WRITE})\b", request, re.I)
+        if hit and not context.strip():
+            return SparringVerdict(
+                verdict="HOLD",
+                confidence=0.7,
+                reason=f"'{hit.group(0)}' changes something and no context was given.",
+                missing_information=["What is being changed, and its current state"],
+                recommended_action="Gather context, then check again.",
+            )
         return SparringVerdict(
             verdict="PROCEED",
-            confidence=0.85,
-            reason="Sufficient context available. No irreversible operations detected.",
-            missing_information=[],
-            pattern_match_warning=None,
-            recommended_action="Proceed with execution.",
+            confidence=0.6,
+            reason="No irreversible action found in the request.",
+            recommended_action="Proceed.",
         )
 
 
@@ -239,13 +267,15 @@ class PlanningLayer:
             raise ValueError(f"Plan not found: {plan_id}")
 
         # Snapshot current version to history
-        plan.version_history.append({
-            "version": plan.version,
-            "steps": plan.steps.copy(),
-            "spec": plan.spec,
-            "revised_at": datetime.utcnow().isoformat(),
-            "revision_reason": feedback,
-        })
+        plan.version_history.append(
+            {
+                "version": plan.version,
+                "steps": copy.deepcopy(plan.steps),
+                "spec": plan.spec,
+                "revised_at": datetime.utcnow().isoformat(),
+                "revision_reason": feedback,
+            }
+        )
 
         plan.version += 1
         # In production: call LLM to revise steps based on feedback
@@ -261,6 +291,7 @@ class PlanningLayer:
         plan_id: str,
         output: str,
         criteria: list[str] = None,
+        evaluator: Optional[Callable[[Plan, str, str], float]] = None,
     ) -> dict:
         """
         Score plan output against the original spec.
@@ -271,8 +302,9 @@ class PlanningLayer:
             raise ValueError(f"Plan not found: {plan_id}")
 
         criteria = criteria or ["completeness", "accuracy", "spec_adherence"]
-        # In production: LLM-based evaluation
-        scores = {c: 0.85 for c in criteria}  # Stub
+        if evaluator is None:
+            raise ValueError("Pass evaluator=, a function (plan, output, criterion) -> 0..1")
+        scores = {c: float(evaluator(plan, output, c)) for c in criteria}
         plan.outcome_score = sum(scores.values()) / len(scores)
         plan.status = "completed"
         return {"plan_id": plan_id, "scores": scores, "overall": plan.outcome_score}
@@ -297,8 +329,13 @@ class PlanningLayer:
         if not plan.version_history:
             raise ValueError(f"No history to roll back to for plan {plan_id}")
 
-        target = plan.version_history[-1] if target_version == "previous" else \
-                 next((h for h in plan.version_history if str(h["version"]) == target_version), None)
+        target = (
+            plan.version_history[-1]
+            if target_version == "previous"
+            else next(
+                (h for h in plan.version_history if str(h["version"]) == target_version), None
+            )
+        )
 
         if not target:
             raise ValueError(f"Target version not found: {target_version}")
@@ -310,7 +347,9 @@ class PlanningLayer:
         logger.info(f"Plan {plan_id} rolled back to v{target['version']}")
         return plan
 
-    def _generate_spec(self, goal: str, context: str, constraints: list, template: Optional[str]) -> str:
+    def _generate_spec(
+        self, goal: str, context: str, constraints: list, template: Optional[str]
+    ) -> str:
         """Generate a spec from a goal. Stub — LLM call in production."""
         return f"SPEC: {goal}\nCONSTRAINTS: {', '.join(constraints) or 'none'}"
 

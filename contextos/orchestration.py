@@ -9,7 +9,6 @@ Provides:
   - Schema registry with versioning
   - Cost ledger per workspace/session/tool
   - Multi-workspace auth
-  - MCP server entry point
 """
 
 from __future__ import annotations
@@ -26,6 +25,7 @@ logger = logging.getLogger("contextos.orchestration")
 @dataclass
 class RequestTrace:
     """Full lineage record for a single request."""
+
     trace_id: str = field(default_factory=lambda: f"ctx_{uuid.uuid4().hex[:8]}")
     request: str = ""
     workspace: str = "default"
@@ -49,13 +49,15 @@ class CostLedger:
         self._entries: list[dict] = []
 
     def record(self, workspace: str, tool: str, cost_usd: float, tokens: int = 0):
-        self._entries.append({
-            "workspace": workspace,
-            "tool": tool,
-            "cost_usd": cost_usd,
-            "tokens": tokens,
-            "recorded_at": datetime.utcnow().isoformat(),
-        })
+        self._entries.append(
+            {
+                "workspace": workspace,
+                "tool": tool,
+                "cost_usd": cost_usd,
+                "tokens": tokens,
+                "recorded_at": datetime.utcnow().isoformat(),
+            }
+        )
 
     def summary(self, period: str = "session", workspace: Optional[str] = None) -> dict:
         entries = self._entries
@@ -107,7 +109,16 @@ class IntentRouter:
 
     LAYER_SIGNALS = {
         "memory": ["remember", "recall", "what did", "store", "forget", "history", "previous"],
-        "retrieval": ["find", "search", "look up", "fetch", "retrieve", "what is", "docs", "documentation"],
+        "retrieval": [
+            "find",
+            "search",
+            "look up",
+            "fetch",
+            "retrieve",
+            "what is",
+            "docs",
+            "documentation",
+        ],
         "tools": ["run", "execute", "call", "create", "update", "delete", "send", "automate"],
         "planning": ["plan", "how should", "what steps", "strategy", "approach", "build", "design"],
     }
@@ -190,12 +201,6 @@ class OrchestrationCore:
 
     def get_trace(self, trace_id: str) -> Optional[RequestTrace]:
         return self._traces.get(trace_id)
-
-    def start_server(self, host: str, port: int):
-        """Start the MCP server. Production: uses FastMCP or mcp-server-fastapi."""
-        logger.info(f"MCP server listening on {host}:{port}")
-        # Stub: production uses mcp library's server runner
-        print(f"ContextOS MCP server running on http://{host}:{port}")
 
     def health(self) -> dict:
         return {

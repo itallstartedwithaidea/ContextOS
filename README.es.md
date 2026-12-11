@@ -5,14 +5,13 @@
 > **La capa unificada de inteligencia de contexto para agentes de IA.**  
 > Un solo `pip install`. Todas las capacidades. Nada falta.
 
-[![PyPI version](https://badge.fury.io/py/contextos.svg)](https://badge.fury.io/py/contextos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io)
 [![GitHub Stars](https://img.shields.io/github/stars/itallstartedwithaidea/contextOS?style=social)](https://github.com/itallstartedwithaidea/contextOS)
 
 ```
-pip install contextos
+pip install git+https://github.com/itallstartedwithaidea/ContextOS
 ```
 
 ---
@@ -614,7 +613,7 @@ La conversación se convirtió en la spec. Cada primitiva se practicó antes de 
 
 ## Contribuir
 
-Se aceptan PRs tanto de **código** como de **docs**. Consulta [CONTRIBUTING.md](docs/CONTRIBUTING.md) para las pautas.
+Se aceptan PRs tanto de **código** como de **docs**. Consulta [CONTRIBUTING.md](docs/wiki/Contributing.md) para las pautas.
 
 Construido bajo [IASAWI](https://github.com/itallstartedwithaidea) — It All Started With A Idea.
 

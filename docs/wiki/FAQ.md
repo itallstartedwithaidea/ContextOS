@@ -16,7 +16,7 @@ It can, but it doesn't have to. ContextOS can run as an orchestration layer on t
 
 **Q: What is the Pre-Response Sparring Hook and why does it matter?**
 
-It is a mandatory reflection step that runs before any agent output, asking: "Do I have enough information to act on this correctly, or am I pattern-matching?" Every other repo in this space fires before thinking. ContextOS thinks before firing. See the [dedicated wiki page](./Pre-Response-Sparring-Hook.md).
+It is a mandatory reflection step that runs before any agent output, asking: "Do I have enough information to act on this correctly, or am I pattern-matching?" Every other repo in this space fires before thinking. ContextOS thinks before firing. See the [dedicated wiki page](Pre-Response-Sparring-Hook).
 
 ---
 
@@ -46,7 +46,7 @@ By default: SQLite for lightweight deployments (memory + traces). For production
 
 **Q: Can I contribute?**
 
-Yes. See [Contributing.md](./Contributing.md). We especially welcome contributions that improve the integration with the six source repos we credit.
+Yes. See [Contributing.md](Contributing). We especially welcome contributions that improve the integration with the six source repos we credit.
 
 ---
 

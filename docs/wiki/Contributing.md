@@ -6,7 +6,7 @@ Thank you for wanting to make ContextOS better. This guide covers everything you
 
 ## Before You Start
 
-Read [Credits and Origins](./Credits-and-Origins.md). ContextOS exists because six projects did great work. Any contribution that touches the integration with those projects should maintain the spirit of gratitude toward them.
+Read [Credits and Origins](Credits-and-Origins). ContextOS exists because six projects did great work. Any contribution that touches the integration with those projects should maintain the spirit of gratitude toward them.
 
 ---
 
@@ -26,7 +26,7 @@ In order of priority:
 
 ```bash
 git clone https://github.com/itallstartedwithaidea/contextOS
-cd contextOS
+cd ContextOS
 pip install -e ".[dev]"
 ```
 

@@ -16,7 +16,7 @@ import json
 import logging
 import time
 from typing import Any, Callable, Literal, Optional
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 logger = logging.getLogger("contextos.tools")
 
@@ -81,7 +81,12 @@ class ToolLayer:
 
         tool = self._registry.get(tool_name)
         if not tool:
-            return ToolResult(tool_name=tool_name, output=None, success=False, error=f"Tool '{tool_name}' not found")
+            return ToolResult(
+                tool_name=tool_name,
+                output=None,
+                success=False,
+                error=f"Tool '{tool_name}' not found",
+            )
 
         policy = self._policies.get(tool_name, RetryPolicy())
         result = self._execute_with_retry(tool, parameters, policy)
@@ -93,7 +98,9 @@ class ToolLayer:
         self._log_cost(tool_name, result)
         return result
 
-    def chain(self, pipeline: list[dict], on_failure: Literal["stop", "skip", "fallback"] = "stop") -> dict:
+    def chain(
+        self, pipeline: list[dict], on_failure: Literal["stop", "skip", "fallback"] = "stop"
+    ) -> dict:
         """
         Execute a DAG pipeline of tools.
 
@@ -119,7 +126,8 @@ class ToolLayer:
         while pending and iterations < max_iterations:
             iterations += 1
             ready = [
-                step for step_id, step in pending.items()
+                step
+                for step_id, step in pending.items()
                 if all(dep in executed for dep in step.get("depends_on", []))
             ]
 
@@ -164,13 +172,20 @@ class ToolLayer:
 
     def list_tools(self, category: str = "all", include_deprecated: bool = False) -> list[dict]:
         return [
-            {"name": t.name, "version": t.version, "category": t.category, "deprecated": t.deprecated}
+            {
+                "name": t.name,
+                "version": t.version,
+                "category": t.category,
+                "deprecated": t.deprecated,
+            }
             for t in self._registry.values()
             if (category == "all" or t.category == category)
             and (include_deprecated or not t.deprecated)
         ]
 
-    def _execute_with_retry(self, tool: ToolDefinition, params: dict, policy: RetryPolicy) -> ToolResult:
+    def _execute_with_retry(
+        self, tool: ToolDefinition, params: dict, policy: RetryPolicy
+    ) -> ToolResult:
         last_error = None
         for attempt in range(policy.max_retries + 1):
             try:
@@ -224,13 +239,15 @@ class ToolLayer:
         return resolved
 
     def _log_cost(self, tool_name: str, result: ToolResult):
-        self._cost_log.append({
-            "tool": tool_name,
-            "latency_ms": result.latency_ms,
-            "cost_usd": result.cost_usd,
-            "success": result.success,
-            "cached": result.cached,
-        })
+        self._cost_log.append(
+            {
+                "tool": tool_name,
+                "latency_ms": result.latency_ms,
+                "cost_usd": result.cost_usd,
+                "success": result.success,
+                "cached": result.cached,
+            }
+        )
 
     def _register_builtins(self):
         """Register core built-in tools."""

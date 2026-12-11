@@ -23,8 +23,7 @@ originally forced coding agents toward grep-only.
 
 from __future__ import annotations
 import logging
-import time
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -35,18 +34,22 @@ logger = logging.getLogger("contextos.router")
 # Data Source Registry
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class DataSourceProfile:
     """
     Every MCP server self-declares its data profile.
     This is the foundation the router routes against.
     """
+
     name: str
     mcp_server: str
 
     # Churn classification
     churn_class: Literal["live", "warm", "cold"] = "warm"
-    churn_signal: Optional[str] = None  # event that indicates new data (e.g. "api_pull", "webhook", "cron")
+    churn_signal: Optional[str] = (
+        None  # event that indicates new data (e.g. "api_pull", "webhook", "cron")
+    )
 
     # Index strategy
     index_strategy: Literal["none", "bm25", "vector", "hybrid"] = "none"
@@ -83,6 +86,7 @@ class DataSourceProfile:
 @dataclass
 class IndexHealth:
     """Health status of a source's index."""
+
     source_name: str
     index_exists: bool = False
     index_fresh: bool = False
@@ -96,6 +100,7 @@ class IndexHealth:
 @dataclass
 class RoutingDecision:
     """The router's decision for a single retrieval request."""
+
     source: str
     strategy: Literal["live_pull", "bm25", "vector", "hybrid"]
     reason: str
@@ -107,6 +112,7 @@ class RoutingDecision:
 # ---------------------------------------------------------------------------
 # Retrieval Router
 # ---------------------------------------------------------------------------
+
 
 class RetrievalRouter:
     """
@@ -167,8 +173,11 @@ class RetrievalRouter:
         If target_source is specified, routes for that source only.
         If None, routes across all registered sources.
         """
-        sources = [self._registry[target_source]] if target_source and target_source in self._registry \
+        sources = (
+            [self._registry[target_source]]
+            if target_source and target_source in self._registry
             else list(self._registry.values())
+        )
 
         decisions = []
         for source in sources:
@@ -215,7 +224,12 @@ class RetrievalRouter:
                 )
 
         # Tier 2: Warm — use index if fresh, fallback to live
-        if health.status == "healthy" and health.index_fresh and health.model_match and health.schema_match:
+        if (
+            health.status == "healthy"
+            and health.index_fresh
+            and health.model_match
+            and health.schema_match
+        ):
             strategy = source.index_strategy if source.index_strategy != "none" else "bm25"
             return RoutingDecision(
                 source=source.name,
@@ -230,7 +244,7 @@ class RetrievalRouter:
                 strategy="live_pull",
                 fallback_strategy=source.index_strategy,
                 reason=f"Warm source, index not fresh (age={health.index_age_seconds}s, "
-                       f"threshold={source.freshness_threshold_seconds}s)",
+                f"threshold={source.freshness_threshold_seconds}s)",
                 index_health=health,
                 confidence=0.7,
             )
@@ -260,12 +274,24 @@ class RetrievalRouter:
 
         # Check embedding model match
         if source.embedding_model and source.embedding_model_version:
-            active_model = self.config.active_embedding_model if hasattr(self.config, 'active_embedding_model') else None
-            active_version = self.config.active_embedding_model_version if hasattr(self.config, 'active_embedding_model_version') else None
+            active_model = (
+                self.config.active_embedding_model
+                if hasattr(self.config, "active_embedding_model")
+                else None
+            )
+            active_version = (
+                self.config.active_embedding_model_version
+                if hasattr(self.config, "active_embedding_model_version")
+                else None
+            )
             health.model_match = (
-                source.embedding_model == active_model and
-                source.embedding_model_version == active_version
-            ) if active_model else True
+                (
+                    source.embedding_model == active_model
+                    and source.embedding_model_version == active_version
+                )
+                if active_model
+                else True
+            )
 
         # Determine status
         if not health.index_exists:
@@ -356,8 +382,7 @@ class RetrievalRouter:
                 health.index_fresh = False
                 health.status = "stale"
                 logger.info(
-                    f"Data change event for {source_name} — "
-                    f"index marked stale, re-index queued"
+                    f"Data change event for {source_name} — " f"index marked stale, re-index queued"
                 )
                 # In production: emit event to IndexLifecycleManager
                 return {"action": "reindex", "source": source_name, "priority": "normal"}
@@ -369,14 +394,16 @@ class RetrievalRouter:
     # -------------------------------------------------------------------
 
     def _log_routing(self, query: str, decision: RoutingDecision):
-        self._routing_log.append({
-            "query": query[:100],
-            "source": decision.source,
-            "strategy": decision.strategy,
-            "confidence": decision.confidence,
-            "reason": decision.reason,
-            "timestamp": datetime.utcnow().isoformat(),
-        })
+        self._routing_log.append(
+            {
+                "query": query[:100],
+                "source": decision.source,
+                "strategy": decision.strategy,
+                "confidence": decision.confidence,
+                "reason": decision.reason,
+                "timestamp": datetime.utcnow().isoformat(),
+            }
+        )
 
     # -------------------------------------------------------------------
     # Health

@@ -5,14 +5,13 @@
 > **面向 AI 智能体的统一上下文智能层。**  
 > 一次 pip 安装。全部能力。无一遗漏。
 
-[![PyPI version](https://badge.fury.io/py/contextos.svg)](https://badge.fury.io/py/contextos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io)
 [![GitHub Stars](https://img.shields.io/github/stars/itallstartedwithaidea/contextOS?style=social)](https://github.com/itallstartedwithaidea/contextOS)
 
 ```
-pip install contextos
+pip install git+https://github.com/itallstartedwithaidea/ContextOS
 ```
 
 ---
@@ -614,7 +613,7 @@ v0.2.0 的六种认知原语来自追踪实时问题解决对话中推理的真�
 
 ## 贡献
 
-欢迎为 **代码** 与 **文档** 提交 PR。准则见 [CONTRIBUTING.md](docs/CONTRIBUTING.md)。
+欢迎为 **代码** 与 **文档** 提交 PR。准则见 [CONTRIBUTING.md](docs/wiki/Contributing.md)。
 
 在 [IASAWI](https://github.com/itallstartedwithaidea) 下构建 — It All Started With A Idea。
 

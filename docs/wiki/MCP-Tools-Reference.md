@@ -1,6 +1,20 @@
 # MCP Tools Reference
 
-ContextOS exposes **47 MCP-compatible tools** across 5 categories. All tools follow the standard MCP schema and are compatible with any MCP client.
+Version 0.2.1 has **14 working tools**:
+
+| Group | Tools |
+|---|---|
+| Memory | `memory_store` `memory_retrieve` `memory_forget` |
+| Cognition | `cognition_think` |
+| Router | `router_register` `router_route` `router_health` |
+| Planning | `plan_create` `plan_revise` `plan_rollback` `plan_spar` |
+| Orchestration | `ctx_route` `ctx_cost_summary` `ctx_health` |
+
+Connect a client and it will list each tool with its exact inputs.
+
+## Planned tools
+
+The rest of this page is the design for the full set. Unless a tool is in the table above, it is not available yet, and the inputs may change.
 
 ---
 
@@ -559,7 +573,7 @@ Score plan output against the original spec.
 ---
 
 ### `plan_spar`
-Run the Pre-Response Sparring Hook. See [Pre-Response Sparring Hook](./Pre-Response-Sparring-Hook.md).
+Run the Pre-Response Sparring Hook. See [Pre-Response Sparring Hook](Pre-Response-Sparring-Hook).
 
 ```json
 {

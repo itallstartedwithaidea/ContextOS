@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'contextOS/**'
+      - 'contextos/**'
       - 'README.md'
+
+permissions:
+  contents: write
 
 jobs:
   update-docs:

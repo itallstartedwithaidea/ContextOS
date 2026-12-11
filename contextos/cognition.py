@@ -23,7 +23,7 @@ This layer does not exist in any open-source agent framework as of March 2026.
 from __future__ import annotations
 import logging
 import time
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -33,6 +33,7 @@ logger = logging.getLogger("contextos.cognition")
 # ---------------------------------------------------------------------------
 # Data structures
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class ContextBudget:
@@ -44,6 +45,7 @@ class ContextBudget:
     This enforces a budget: how many tokens of retrieved context
     does this request actually deserve?
     """
+
     total_tokens: int = 8000
     allocated: int = 0
     by_source: dict[str, int] = field(default_factory=dict)
@@ -68,6 +70,7 @@ class ContextBudget:
 @dataclass
 class ForgettingDecision:
     """Result of active forgetting evaluation."""
+
     content_id: str
     action: Literal["keep", "discard", "compress"]
     reason: str
@@ -78,6 +81,7 @@ class ForgettingDecision:
 @dataclass
 class ReasoningDepthEstimate:
     """How much thinking does this problem deserve?"""
+
     estimated_depth: Literal["pattern_match", "shallow", "moderate", "deep", "chain"]
     estimated_steps: int
     diminishing_returns_after: int  # step number where ROI drops
@@ -88,6 +92,7 @@ class ReasoningDepthEstimate:
 @dataclass
 class SynthesisOrRetrievalDecision:
     """Should the agent think about what it has, or go get more?"""
+
     decision: Literal["synthesize", "retrieve", "both"]
     reason: str
     gap_type: Optional[str] = None  # "factual", "relational", "causal", "analogical"
@@ -100,7 +105,10 @@ class UnknownUnknownAlert:
     Signal that the agent may be missing an entire category of information.
     Not 'I don't have the answer' — 'I don't know this question exists.'
     """
-    alert_type: Literal["missing_source", "missing_dimension", "missing_stakeholder", "missing_constraint"]
+
+    alert_type: Literal[
+        "missing_source", "missing_dimension", "missing_stakeholder", "missing_constraint"
+    ]
     description: str
     confidence: float
     suggested_exploration: str  # what the agent should look for
@@ -113,6 +121,7 @@ class ContradictionReport:
     Two data sources disagree. Instead of resolving, hold the tension.
     The contradiction itself may be the insight.
     """
+
     source_a: str
     source_b: str
     claim_a: str
@@ -120,7 +129,9 @@ class ContradictionReport:
     contradiction_type: Literal["factual", "temporal", "measurement", "framing"]
     resolution_attempted: bool = False
     insight_from_contradiction: Optional[str] = None  # what the disagreement tells us
-    recommended_action: Literal["investigate", "report_both", "flag_measurement_gap", "defer"] = "investigate"
+    recommended_action: Literal["investigate", "report_both", "flag_measurement_gap", "defer"] = (
+        "investigate"
+    )
 
 
 @dataclass
@@ -129,6 +140,7 @@ class GravityShift:
     A memory or retrieved fact that changes importance based on the current question.
     Static importance scores miss this entirely.
     """
+
     memory_id: str
     original_importance: float
     contextual_importance: float  # re-scored for current question
@@ -143,6 +155,7 @@ class CognitionReport:
     Attached to the Sparring Hook so it knows the quality of the thinking,
     not just the quality of the retrieval.
     """
+
     budget: ContextBudget
     forgotten: list[ForgettingDecision] = field(default_factory=list)
     depth_estimate: Optional[ReasoningDepthEstimate] = None
@@ -157,6 +170,7 @@ class CognitionReport:
 # ---------------------------------------------------------------------------
 # Cognition Layer
 # ---------------------------------------------------------------------------
+
 
 class CognitionLayer:
     """
@@ -217,48 +231,56 @@ class CognitionLayer:
         scored.sort(key=lambda x: x[1])
 
         # Deduplicate — check semantic redundancy
-        seen_signals = []
+        seen_signals: list[dict] = []
         for item, noise in scored:
             if noise > 0.7:
-                decisions.append(ForgettingDecision(
-                    content_id=item.get("id", "unknown"),
-                    action="discard",
-                    reason="Noise score too high — content is not relevant to the current query",
-                    noise_score=noise,
-                    tokens_freed=item.get("token_count", 0),
-                ))
+                decisions.append(
+                    ForgettingDecision(
+                        content_id=item.get("id", "unknown"),
+                        action="discard",
+                        reason="Noise score too high — content is not relevant to the current query",
+                        noise_score=noise,
+                        tokens_freed=item.get("token_count", 0),
+                    )
+                )
                 continue
 
             if self._is_redundant(item, seen_signals):
-                decisions.append(ForgettingDecision(
-                    content_id=item.get("id", "unknown"),
-                    action="discard",
-                    reason="Redundant with already-kept context",
-                    noise_score=noise,
-                    tokens_freed=item.get("token_count", 0),
-                ))
+                decisions.append(
+                    ForgettingDecision(
+                        content_id=item.get("id", "unknown"),
+                        action="discard",
+                        reason="Redundant with already-kept context",
+                        noise_score=noise,
+                        tokens_freed=item.get("token_count", 0),
+                    )
+                )
                 continue
 
             token_count = item.get("token_count", 200)
             allocated = budget.allocate(item.get("source", "unknown"), token_count)
             if allocated == 0:
-                decisions.append(ForgettingDecision(
-                    content_id=item.get("id", "unknown"),
-                    action="discard",
-                    reason="Context budget exhausted",
-                    noise_score=noise,
-                    tokens_freed=token_count,
-                ))
+                decisions.append(
+                    ForgettingDecision(
+                        content_id=item.get("id", "unknown"),
+                        action="discard",
+                        reason="Context budget exhausted",
+                        noise_score=noise,
+                        tokens_freed=token_count,
+                    )
+                )
                 continue
 
             kept.append(item)
             seen_signals.append(item)
-            decisions.append(ForgettingDecision(
-                content_id=item.get("id", "unknown"),
-                action="keep",
-                reason="Below noise threshold, not redundant, within budget",
-                noise_score=noise,
-            ))
+            decisions.append(
+                ForgettingDecision(
+                    content_id=item.get("id", "unknown"),
+                    action="keep",
+                    reason="Below noise threshold, not redundant, within budget",
+                    noise_score=noise,
+                )
+            )
 
         self._forgetting_log.extend(decisions)
         logger.info(
@@ -319,7 +341,7 @@ class CognitionLayer:
             diminishing = 7
 
         estimate = ReasoningDepthEstimate(
-            estimated_depth=depth,
+            estimated_depth=depth,  # type: ignore[arg-type]
             estimated_steps=steps,
             diminishing_returns_after=diminishing,
             reason=f"Complexity={complexity:.2f}, Ambiguity={ambiguity:.2f}, Stakes={stakes:.2f}",
@@ -327,12 +349,14 @@ class CognitionLayer:
         )
 
         # Store for calibration learning
-        self._depth_calibration_data.append({
-            "query": query,
-            "estimate": depth,
-            "score": score,
-            "timestamp": datetime.utcnow().isoformat(),
-        })
+        self._depth_calibration_data.append(
+            {
+                "query": query,
+                "estimate": depth,
+                "score": score,
+                "timestamp": datetime.utcnow().isoformat(),
+            }
+        )
 
         logger.info(f"Depth calibration: {depth} ({steps} steps, diminishing after {diminishing})")
         return estimate
@@ -424,14 +448,16 @@ class CognitionLayer:
         missing_sources = [s for s in expected_sources if s not in retrieved_from]
         for source in missing_sources:
             if source in available_sources:
-                alerts.append(UnknownUnknownAlert(
-                    alert_type="missing_source",
-                    description=f"Source '{source}' is available but was not queried. "
-                                f"It may contain relevant information for this domain.",
-                    confidence=0.6,
-                    suggested_exploration=f"Query {source} for: {query}",
-                    detected_by="source_coverage",
-                ))
+                alerts.append(
+                    UnknownUnknownAlert(
+                        alert_type="missing_source",
+                        description=f"Source '{source}' is available but was not queried. "
+                        f"It may contain relevant information for this domain.",
+                        confidence=0.6,
+                        suggested_exploration=f"Query {source} for: {query}",
+                        detected_by="source_coverage",
+                    )
+                )
 
         # Dimensional analysis heuristic
         dimensions_in_query = self._detect_dimensions(query)
@@ -440,14 +466,16 @@ class CognitionLayer:
         )
         missing_dimensions = dimensions_in_query - dimensions_in_context
         for dim in missing_dimensions:
-            alerts.append(UnknownUnknownAlert(
-                alert_type="missing_dimension",
-                description=f"Query implies '{dim}' dimension but retrieved context "
-                            f"doesn't cover it.",
-                confidence=0.5,
-                suggested_exploration=f"Find data covering the '{dim}' dimension",
-                detected_by="dimensional_analysis",
-            ))
+            alerts.append(
+                UnknownUnknownAlert(
+                    alert_type="missing_dimension",
+                    description=f"Query implies '{dim}' dimension but retrieved context "
+                    f"doesn't cover it.",
+                    confidence=0.5,
+                    suggested_exploration=f"Find data covering the '{dim}' dimension",
+                    detected_by="dimensional_analysis",
+                )
+            )
 
         logger.info(f"Unknown-unknown scan: {len(alerts)} alerts")
         return alerts
@@ -479,7 +507,7 @@ class CognitionLayer:
 
         # Pairwise comparison of claims across sources
         for i, item_a in enumerate(retrieved_context):
-            for item_b in retrieved_context[i + 1:]:
+            for item_b in retrieved_context[i + 1 :]:
                 if item_a.get("source") == item_b.get("source"):
                     continue  # same source, skip
 
@@ -559,13 +587,15 @@ class CognitionLayer:
                 reason_parts.append("Cross-domain insight applies")
 
             if abs(contextual - original) > 0.1:
-                shifts.append(GravityShift(
-                    memory_id=memory.get("id", "unknown"),
-                    original_importance=original,
-                    contextual_importance=contextual,
-                    reason="; ".join(reason_parts) if reason_parts else "No shift",
-                    is_constraint=is_constraint,
-                ))
+                shifts.append(
+                    GravityShift(
+                        memory_id=memory.get("id", "unknown"),
+                        original_importance=original,
+                        contextual_importance=contextual,
+                        reason="; ".join(reason_parts) if reason_parts else "No shift",
+                        is_constraint=is_constraint,
+                    )
+                )
 
         logger.info(f"Gravity reweighting: {len(shifts)} memories shifted")
         return shifts
@@ -663,13 +693,18 @@ class CognitionLayer:
         # Store calibration signal
         calibration = {
             "request_id": request_id,
-            "depth_estimated": cognition_report.depth_estimate.estimated_depth if cognition_report.depth_estimate else None,
+            "depth_estimated": (
+                cognition_report.depth_estimate.estimated_depth
+                if cognition_report.depth_estimate
+                else None
+            ),
             "outcome_score": outcome_score,
             "unknowns_flagged": len(cognition_report.unknown_unknowns),
             "contradictions_found": len(cognition_report.contradictions),
             "context_kept_ratio": (
                 cognition_report.budget.allocated / cognition_report.budget.total_tokens
-                if cognition_report.budget.total_tokens > 0 else 0
+                if cognition_report.budget.total_tokens > 0
+                else 0
             ),
             "timestamp": datetime.utcnow().isoformat(),
         }
@@ -694,7 +729,10 @@ class CognitionLayer:
         """Score query complexity 0-1."""
         # Simple heuristic: word count and question words as proxy
         words = query.split()
-        multi_part = any(w in query.lower() for w in ["and", "compare", "analyze", "vs", "between", "relationship"])
+        multi_part = any(
+            w in query.lower()
+            for w in ["and", "compare", "analyze", "vs", "between", "relationship"]
+        )
         return min(1.0, (len(words) / 30) + (0.3 if multi_part else 0.0))
 
     def _estimate_ambiguity(self, context: list[dict]) -> float:
@@ -749,7 +787,16 @@ class CognitionLayer:
 
     def _is_applicable_constraint(self, content: str, query: str) -> bool:
         """Check if a memory contains a constraint relevant to the query."""
-        constraint_signals = ["never", "don't", "must not", "always", "required", "policy", "limit", "cap"]
+        constraint_signals = [
+            "never",
+            "don't",
+            "must not",
+            "always",
+            "required",
+            "policy",
+            "limit",
+            "cap",
+        ]
         return any(s in content.lower() for s in constraint_signals)
 
     def _is_relevant_precedent(self, content: str, query: str) -> bool:

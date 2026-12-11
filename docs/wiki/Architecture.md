@@ -71,7 +71,7 @@ The thinking layer between retrieval and output. Responsible for:
 - **Productive Contradiction:** Hold conflicting signals as insight
 - **Context-Dependent Gravity:** Re-weight memories by current question
 
-This layer is entirely new. No open-source agent framework has built it. See [Cognition Layer](./Cognition-Layer.md) for deep documentation.
+This layer is entirely new. No open-source agent framework has built it. See [Cognition Layer](Cognition-Layer) for deep documentation.
 
 ### Retrieval Router *(new in v0.2.0)*
 Churn-aware routing that sits before the retrieval layer. Responsible for:
@@ -81,7 +81,7 @@ Churn-aware routing that sits before the retrieval layer. Responsible for:
 - Falling back to live pull when indexes are stale
 - Learning from outcomes to reclassify churn classes
 
-See [Retrieval Router](./Retrieval-Router.md) for full documentation.
+See [Retrieval Router](Retrieval-Router) for full documentation.
 
 ### Index Lifecycle Manager *(new in v0.2.0)*
 Self-healing index infrastructure behind the router. Responsible for:
@@ -91,7 +91,7 @@ Self-healing index infrastructure behind the router. Responsible for:
 - Circuit breakers for failed index operations
 - Periodic heartbeat health checks
 
-See [Index Lifecycle Manager](./Index-Lifecycle-Manager.md) for full documentation.
+See [Index Lifecycle Manager](Index-Lifecycle-Manager) for full documentation.
 
 ### Memory Layer
 Responsible for everything the system knows and remembers:
@@ -177,8 +177,8 @@ Here is what happens when an agent sends: `"Should I pause branded search campai
 
 ## Configuration
 
-See [Configuration.md](./Configuration.md) for all options.
+See [Configuration.md](Integrations#environment-variables) for all options.
 
 ## Integrations
 
-See [Integrations.md](./Integrations.md) for client setup guides.
+See [Integrations.md](Integrations) for client setup guides.

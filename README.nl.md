@@ -5,14 +5,13 @@
 > **De uniforme contextintelligentielaag voor AI-agents.**  
 > Eén pip-installatie. Elke capability. Niets ontbreekt.
 
-[![PyPI version](https://badge.fury.io/py/contextos.svg)](https://badge.fury.io/py/contextos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io)
 [![GitHub Stars](https://img.shields.io/github/stars/itallstartedwithaidea/contextOS?style=social)](https://github.com/itallstartedwithaidea/contextOS)
 
 ```
-pip install contextos
+pip install git+https://github.com/itallstartedwithaidea/ContextOS
 ```
 
 ---
@@ -614,7 +613,7 @@ Het gesprek werd de spec. Elke primitief werd geoefend voordat hij werd benoemd.
 
 ## Bijdragen
 
-PR’s zijn welkom voor zowel **code** als **docs**. Zie [CONTRIBUTING.md](docs/CONTRIBUTING.md) voor richtlijnen.
+PR’s zijn welkom voor zowel **code** als **docs**. Zie [CONTRIBUTING.md](docs/wiki/Contributing.md) voor richtlijnen.
 
 Gebouwd onder [IASAWI](https://github.com/itallstartedwithaidea) — It All Started With A Idea.
 

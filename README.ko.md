@@ -5,14 +5,13 @@
 > **AI 에이전트를 위한 통합 컨텍스트 인텔리전스 레이어.**  
 > pip 한 번이면 됩니다. 모든 기능을 갖춥니다. 빠짐없이.
 
-[![PyPI version](https://badge.fury.io/py/contextos.svg)](https://badge.fury.io/py/contextos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io)
 [![GitHub Stars](https://img.shields.io/github/stars/itallstartedwithaidea/contextOS?style=social)](https://github.com/itallstartedwithaidea/contextOS)
 
 ```
-pip install contextos
+pip install git+https://github.com/itallstartedwithaidea/ContextOS
 ```
 
 ---
@@ -614,7 +613,7 @@ v0.2.0의 여섯 가지 인지 원시는 실시간 문제 해결 대화에서 �
 
 ## 기여
 
-**코드**와 **문서** 모두 PR을 환영합니다. 가이드는 [CONTRIBUTING.md](docs/CONTRIBUTING.md)를 참고하세요.
+**코드**와 **문서** 모두 PR을 환영합니다. 가이드는 [CONTRIBUTING.md](docs/wiki/Contributing.md)를 참고하세요.
 
 [IASAWI](https://github.com/itallstartedwithaidea) 산하에서 구축 — It All Started With A Idea.
 

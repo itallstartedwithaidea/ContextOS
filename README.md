@@ -3,17 +3,26 @@
 [English](README.md) | [Français](README.fr.md) | [Español](README.es.md) | [中文](README.zh.md) | [Nederlands](README.nl.md) | [Русский](README.ru.md) | [한국어](README.ko.md)
 
 > **The unified context intelligence layer for AI agents.**  
-> One pip install. Every capability. Nothing missing.
+> Memory, routing, planning and a thinking step, in one MCP server.
 
-[![PyPI version](https://badge.fury.io/py/contextos.svg)](https://badge.fury.io/py/contextos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io)
 [![GitHub Stars](https://img.shields.io/github/stars/itallstartedwithaidea/contextOS?style=social)](https://github.com/itallstartedwithaidea/contextOS)
 
 ```
-pip install contextos
+pip install git+https://github.com/itallstartedwithaidea/ContextOS
 ```
+
+---
+
+## What Works Today
+
+This is an alpha. Version 0.2.1 is the first one that installs and runs.
+
+**Working:** the MCP server (14 tools), the `contextos` command, memory saved to a SQLite file and searched by matching words, the retrieval router, plan versions and rollback, the tool runner with caching and retries, and a rule-based Pre-Response Sparring Hook.
+
+**Not built yet:** web, code and document search, vector and BM25 indexes, the entity graph, contradiction detection, and the links to ragflow, context7, Composio and context-hub. The code for these is in place but returns nothing. Sections below that describe them show the design, not finished features.
 
 ---
 
@@ -429,104 +438,36 @@ print(report.depth_estimate)     # how much thinking this deserves
 
 ---
 
-## CLI: `ctx`
+## Command Line
 
-### Doc Commands *(context-hub parity + extensions)*
-
-```bash
-ctx docs search openai                     # find available docs
-ctx docs get openai/chat --lang py         # fetch current docs, Python variant
-ctx docs get stripe/api --file webhooks    # incremental fetch
-ctx docs annotate stripe/api "Note here"   # attach a persistent note
-ctx docs feedback stripe/api up            # upvote a doc
-```
-
-### Memory Commands
+`contextos` and `ctx` are the same command.
 
 ```bash
-ctx memory store "key insight about X"
-ctx memory retrieve "what do I know about stripe webhooks"
-ctx memory forget "session notes from project Y"
-ctx memory graph query "entity:OpenAI"
-ctx memory conflicts --resolve auto
-```
+contextos serve                  # MCP server at http://127.0.0.1:8080/mcp
+contextos serve --stdio          # for Claude Desktop, Cursor and other desktop clients
+contextos health                 # status of all 8 layers
 
-### Retrieval Commands
+contextos memory store "never pause branded without approval" --importance 0.9
+contextos memory retrieve "pause branded"
+contextos memory forget mem_1a2b3c4d
 
-```bash
-ctx retrieve docs "stripe payment intents python"
-ctx retrieve live "openai assistants api latest"
-ctx retrieve web "LLM context window best practices 2026"
-ctx retrieve code "webhook verification pattern"
-```
-
-### Router Commands *(new in v0.2.0)*
-
-```bash
-ctx router register --name google_ads --churn live --index none
-ctx router register --name policies --churn cold --index vector
-ctx router health                          # index health across all sources
-ctx router route "what queries triggered ads today"  # show routing decision
-```
-
-### Cognition Commands *(new in v0.2.0)*
-
-```bash
-ctx cognition think --query "should I pause branded" --domain advertising
-ctx cognition budget --tokens 4000         # set context budget
-ctx cognition contradictions --last        # show last detected contradictions
-ctx cognition unknowns --last              # show unknown-unknown alerts
-```
-
-### Planning Commands
-
-```bash
-ctx plan create "build a stripe checkout integration"
-ctx plan spar                              # pre-response sparring hook
-ctx plan revise --feedback "tool X failed"
-ctx plan evaluate --against-spec spec.md
-```
-
-### Orchestration Commands
-
-```bash
-ctx health                                 # all 8 layers
-ctx cost summary --workspace my-agent
-ctx trace --id req_abc123
+contextos think "should I pause branded" --domain advertising
+contextos plan spar "delete all paused campaigns"
 ```
 
 ---
 
-## MCP Tools Exposed
+## MCP Tools
 
-ContextOS exposes **67 tools** across 8 categories via the MCP protocol.
+| Group | Tools |
+|---|---|
+| Memory | `memory_store` `memory_retrieve` `memory_forget` |
+| Cognition | `cognition_think` |
+| Router | `router_register` `router_route` `router_health` |
+| Planning | `plan_create` `plan_revise` `plan_rollback` `plan_spar` |
+| Orchestration | `ctx_route` `ctx_cost_summary` `ctx_health` |
 
-### Memory Tools (9)
-`memory_store` `memory_retrieve` `memory_forget` `memory_summarize` `memory_diff` `memory_graph_query` `memory_export` `memory_import` `memory_conflicts`
-
-### Retrieval Tools (8)
-`retrieve_docs` `retrieve_live` `retrieve_web` `retrieve_code` `retrieve_merge` `retrieve_score` `retrieve_feedback` `retrieve_staleness`
-
-### Cognition Tools (6) *(new in v0.2.0)*
-`cognition_think` `cognition_forget` `cognition_depth` `cognition_contradictions` `cognition_unknowns` `cognition_gravity`
-
-### Router Tools (5) *(new in v0.2.0)*
-`router_register` `router_route` `router_health` `router_feedback` `router_reclassify`
-
-### Indexer Tools (5) *(new in v0.2.0)*
-`indexer_status` `indexer_rebuild` `indexer_heartbeat` `indexer_circuit_reset` `indexer_model_update`
-
-### Tool Execution (12)
-`tool_run` `tool_chain` `tool_cache_get` `tool_cache_set` `tool_register` `tool_list` `tool_schema` `tool_version_pin` `tool_retry_policy` `tool_cost` `tool_sandbox_run` `tool_composio`
-
-### Planning Tools (9)
-`plan_create` `plan_revise` `plan_diff` `plan_evaluate` `plan_spar` `plan_decompose` `plan_constraints` `plan_rollback` `plan_template`
-
-### Orchestration Tools (9)
-`ctx_route` `ctx_trace` `ctx_schema_get` `ctx_schema_register` `ctx_cost_summary` `ctx_workspace_create` `ctx_workspace_list` `ctx_health` `ctx_version`
-
-### Doc Intelligence Tools (8)
-`docs_search` `docs_get` `docs_get_file` `docs_annotate` `docs_annotate_clear` `docs_annotate_list` `docs_feedback` `docs_contribute`
+More tools are planned. See the [MCP Tools Reference](https://github.com/itallstartedwithaidea/ContextOS/wiki/MCP-Tools-Reference).
 
 ---
 
@@ -553,16 +494,16 @@ Effort wasted repeating mistakes           Compounds with every run
 
 ## Roadmap
 
-### Phase 1 -- Absorb *(complete)*
+### Phase 1 -- Absorb *(design complete, integrations not built)*
 - [x] Unified MCP tool schema
 - [x] Memory layer with cross-session persistence
-- [x] Hybrid retrieval engine
+- [ ] Hybrid retrieval engine
 - [x] Tool registry with DAG execution
 - [x] Planning + spec engine with sparring hook
 - [x] Orchestration Core
-- [x] Doc intelligence layer (context-hub absorbed)
+- [ ] Doc intelligence layer
 
-### Phase 1.5 -- Cognition Update *(v0.2.0 -- current)*
+### Phase 1.5 -- Cognition Update *(v0.2)*
 - [x] **Cognition Layer** with 6 cognitive primitives
 - [x] **Retrieval Router** with churn-aware routing
 - [x] **Index Lifecycle Manager** with self-healing
@@ -614,7 +555,7 @@ The conversation became the spec. Each primitive was practiced before it was nam
 
 ## Contributing
 
-PRs welcome for both **code** and **docs**. See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for guidelines.
+PRs welcome for both **code** and **docs**. See [Contributing](docs/wiki/Contributing.md) for guidelines.
 
 Built under [IASAWI](https://github.com/itallstartedwithaidea) -- It All Started With A Idea.
 
